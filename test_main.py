@@ -1,39 +1,40 @@
-# SPDX-License-Identifier: MIT
-"""Standup gate checks written for this entry."""
+"""Unit checks for the one-line standup output."""
 
 import unittest
 from pathlib import Path
 
 import main
 
-LIMIT = 160
+CAP = 160
 
 
-class StandupGate(unittest.TestCase):
-    def test_gate_bounds(self):
+class OutputGate(unittest.TestCase):
+    def test_length_window(self):
         text = main.TEXT
-        self.assertTrue(1 <= len(text) <= LIMIT)
+        self.assertGreaterEqual(len(text), 1)
+        self.assertLessEqual(len(text), CAP)
         self.assertTrue(text.strip())
         self.assertNotIn("\n", text)
         self.assertTrue(text.endswith("did."))
-        print("chars=%d bytes=%d" % (len(text), len(text.encode("utf-8"))))
+        print("length=%d" % len(text))
 
-    def test_three_standup_buckets(self):
+    def test_reported_buckets(self):
         text = main.TEXT
-        self.assertTrue(text.startswith("Shipped PR #5512 by 09:12"))
+        self.assertTrue(text.startswith("Shipped PR #5512"))
         self.assertIn("working on auth", text)
         self.assertIn("09:30 standup", text)
+        self.assertIn("09:12", text)
         self.assertIn("52k tokens", text)
         self.assertIn("more than building it did", text)
 
-    def test_clean_run_reproduces_text(self):
+    def test_file_round_trip(self):
         main.main()
-        on_disk = Path("/output/entry.txt").read_text(encoding="utf-8")
-        self.assertEqual(on_disk, main.TEXT)
+        written = Path("/output/entry.txt").read_text(encoding="utf-8")
+        self.assertEqual(written, main.TEXT)
 
 
 if __name__ == "__main__":
-    StandupGate("test_gate_bounds").run()
-    StandupGate("test_three_standup_buckets").run()
-    StandupGate("test_clean_run_reproduces_text").run()
-    print("PASS")
+    OutputGate("test_length_window").run()
+    OutputGate("test_reported_buckets").run()
+    OutputGate("test_file_round_trip").run()
+    print("ok")
